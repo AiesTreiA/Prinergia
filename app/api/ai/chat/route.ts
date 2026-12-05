@@ -187,17 +187,19 @@ export async function POST(req: Request) {
       ? `Estoy aquí contigo. Respira suave conmigo un segundo; encendí en la red a ${names} que pueden acompañarte, y tienes el Espacio S.O.S. abierto con personas disponibles ahora mismo y una guía breve de regulación abajo.`
       : `Gracias por compartirlo. Acabo de iluminar en la copa de la red a ${names}, que resuenan mucho con lo que estás viviendo. Puedes explorar cada nodo cuando quieras o seguir conversando conmigo aquí.`
 
-    const response: AiStructuredResponse = {
+    const response = {
       reply,
       highlightedNodeIds: fallbackMatch.nodeIds,
       suggestedVideoIds: fallbackMatch.videoIds,
       isUrgent: fallbackMatch.isUrgent,
-      provider: "local-fallback",
+      provider: "local-fallback" as const,
+      debugReason: "Sin claves DEEPSEEK_API_KEY / GEMINI_API_KEY en este entorno",
     }
 
     return NextResponse.json(response)
   } catch (error) {
     console.error("[/api/ai/chat] Error:", error)
+    const errMsg = error instanceof Error ? error.message.slice(0, 120) : "Error desconocido"
     return NextResponse.json(
       {
         reply:
@@ -206,6 +208,7 @@ export async function POST(req: Request) {
         suggestedVideoIds: ["respiracion-478"],
         isUrgent: false,
         provider: "local-fallback",
+        debugReason: errMsg,
       },
       { status: 200 }
     )

@@ -151,6 +151,8 @@ export function VoiceCompanion({
             ? "IA: DeepSeek"
             : data.provider === "gemini"
             ? "IA: Gemini"
+            : data.debugReason
+            ? `Modo local (${data.debugReason})`
             : "Modo guía local"
         )
       }
