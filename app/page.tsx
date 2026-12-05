@@ -1303,7 +1303,7 @@ export default function HomePage() {
               <div className="flex gap-3 items-start">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#5c6b45] mt-1.5 flex-shrink-0" />
                 <p className="text-xs text-[#a89a8d]">
-                  <strong className="text-[#f2e9dd]">Ejemplo:</strong> Alondra Muñoz → formada en Escuela de Biodanza de Concepción → facilita hoy clases en Barrio Lastarria, Santiago.
+                  <strong className="text-[#f2e9dd]">Ejemplo:</strong> Javier Mujica → formado en Escuela Bicéntrica de Santiago → hoy abierto a dar talleres y reemplazos de grupos regulares en RM.
                 </p>
               </div>
               <div className="flex gap-3 items-start">
