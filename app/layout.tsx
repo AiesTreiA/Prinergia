@@ -16,9 +16,9 @@ const ibmPlexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Raíz — Red de linajes de bienestar",
+  title: "Red Neuronal Viva · Romi",
   description:
-    "Mapeamos las escuelas y linajes de Biodanza, Yoga, Temazcal, Reiki y Sonoterapia en Chile, Argentina y Colombia. Encuentra tu fuego más cercano.",
+    "Red neuronal interactiva con voz guía IA, exploración autónoma de personas y Espacio S.O.S. de contención inmediata.",
   generator: 'v0.app',
   icons: {
     icon: '/favicon.png',

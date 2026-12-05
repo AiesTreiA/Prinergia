@@ -1,212 +1,165 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { MapPin, Star, Filter, ArrowLeft, Search } from "lucide-react"
+import { useState, useMemo } from "react"
 import Link from "next/link"
 import MapboxMap from "./mapbox-map"
-import { LoginButton } from "@/components/auth/login-button"
-import { AddLocationModal } from "@/components/map/add-location-modal"
-import { createClient } from "@supabase/supabase-js"
-import { RaizIcon } from "@/components/ui/raiz-icon"
+import { NEURAL_NODES } from "@/lib/romi-data"
+import { ArrowLeft, Sparkles, MapPin, Search, CheckCircle2 } from "lucide-react"
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co"
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-key"
-const supabase = createClient(supabaseUrl, supabaseKey)
+const COMMUNES = ["Todas", "Providencia", "Las Condes", "Ñuñoa", "Vitacura"] as const
 
-export default function MapPage() {
-  const [selectedLocation, setSelectedLocation] = useState<number | null>(null)
-  const [filterType, setFilterType] = useState("all")
-  const [mapLocations, setMapLocations] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+export default function RomiMapPage() {
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(NEURAL_NODES[0].id)
+  const [communeFilter, setCommuneFilter] = useState<string>("Todas")
+  const [searchTerm, setSearchTerm] = useState("")
+  const [onlySos, setOnlySos] = useState(false)
 
-  const fetchLocations = async () => {
-    setLoading(true)
-    const { data, error } = await supabase
-      .from("map_locations")
-      .select("*")
-      .order("created_at", { ascending: false })
-      
-    if (!error && data) {
-      // Mapear los datos que vienen directo de Supabase a la estructura que espera el mapa
-      const formatted = data.map(item => ({
-        ...item,
-        coordinates: { lat: item.lat, lng: item.lng }
-      }))
-      setMapLocations(formatted)
-    }
-    setLoading(false)
-  }
-
-  useEffect(() => {
-    fetchLocations()
-  }, [])
-
-  const filteredLocations = mapLocations.filter((location) => filterType === "all" || location.type === filterType)
+  const filteredNodes = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return NEURAL_NODES.filter((node) => {
+      if (communeFilter !== "Todas" && node.commune !== communeFilter) return false
+      if (onlySos && !node.availableForSos) return false
+      if (!q) return true
+      return (
+        node.name.toLowerCase().includes(q) ||
+        node.discipline.toLowerCase().includes(q) ||
+        node.address.toLowerCase().includes(q) ||
+        node.commune.toLowerCase().includes(q)
+      )
+    })
+  }, [communeFilter, searchTerm, onlySos])
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#030712] text-slate-100">
       {/* Header */}
-      <header className="border-b bg-white sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Link href="/" className="flex items-center space-x-2">
-              <ArrowLeft className="h-5 w-5 text-gray-600" />
-              <RaizIcon className="h-6 w-6 text-green-600" />
-              <span className="text-xl font-bold text-green-800">Raíz·Red</span>
-            </Link>
-          </div>
-          <LoginButton />
+      <header className="sticky top-0 z-30 border-b border-sky-400/15 bg-[#030712]/85 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3 group">
+            <ArrowLeft className="w-4 h-4 text-sky-400 group-hover:-translate-x-0.5 transition" />
+            <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-sky-300" />
+            </div>
+            <div>
+              <span className="font-semibold text-white text-sm sm:text-base">
+                Red Neuronal · Romi
+              </span>
+              <p className="text-[11px] text-sky-300/75 hidden sm:block">
+                Mapa de nodos en Santiago Oriente
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href="/"
+            className="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-medium text-sky-100 transition"
+          >
+            Volver a la Copa Neuronal
+          </Link>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-800 mb-2">Mapa de Profesionales</h1>
-            <p className="text-gray-600">Encuentra profesionales del bienestar cerca de ti</p>
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-white">
+            Mapa de la Red · Santiago Oriente
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Explora los nodos de la red en Las Condes, Providencia, Ñuñoa y Vitacura.
+          </p>
+        </div>
+
+        {/* Search & Filters */}
+        <div className="p-4 rounded-2xl bg-[#061021]/90 border border-sky-400/20 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar por nombre, disciplina o dirección..."
+              className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/90 border border-sky-400/20 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+            />
           </div>
-          <div>
-            <AddLocationModal onLocationAdded={fetchLocations} />
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {COMMUNES.map((c) => (
+              <button
+                key={c}
+                onClick={() => setCommuneFilter(c)}
+                className={`px-3 py-1.5 rounded-xl text-xs border transition ${
+                  communeFilter === c
+                    ? "bg-sky-500/25 border-sky-400 text-sky-100"
+                    : "bg-slate-900/70 border-slate-800 text-slate-300 hover:border-sky-400/35"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+
+            <button
+              onClick={() => setOnlySos(!onlySos)}
+              className={`px-3 py-1.5 rounded-xl text-xs border transition inline-flex items-center gap-1.5 ${
+                onlySos
+                  ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                  : "bg-slate-900/70 border-slate-800 text-slate-300 hover:border-emerald-400/35"
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              S.O.S.
+            </button>
           </div>
         </div>
 
-        {/* Search and Filters */}
-        <div className="bg-white rounded-lg shadow-sm border p-4 mb-6">
-          <div className="grid md:grid-cols-4 gap-4">
-            <div className="md:col-span-2 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input placeholder="Buscar por ubicación o código postal..." className="pl-10" />
-            </div>
-            <Select value={filterType} onValueChange={setFilterType}>
-              <SelectTrigger>
-                <SelectValue placeholder="Tipo de servicio" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="individual">Consultas Individuales</SelectItem>
-                <SelectItem value="group">Grupos y Talleres</SelectItem>
-                <SelectItem value="center">Centros de Bienestar</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" className="flex items-center gap-2 bg-transparent">
-              <Filter className="h-4 w-4" />
-              Filtros
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Map Area */}
-          <div className="lg:col-span-2">
-            <Card className="h-[600px]">
-              <CardContent className="p-0 h-full">
-                <MapboxMap
-                  locations={filteredLocations}
-                  selectedLocation={selectedLocation}
-                  onLocationSelect={setSelectedLocation}
-                />
-              </CardContent>
-            </Card>
+        {/* Map + List */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 h-[560px] rounded-3xl border border-sky-400/25 overflow-hidden shadow-[0_0_60px_rgba(56,189,248,0.1)]">
+            <MapboxMap
+              nodes={filteredNodes}
+              selectedNodeId={selectedNodeId}
+              onNodeSelect={setSelectedNodeId}
+            />
           </div>
 
-          {/* Locations List */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-gray-800">Ubicaciones ({filteredLocations.length})</h2>
-              <Select defaultValue="distance">
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="distance">Distancia</SelectItem>
-                  <SelectItem value="rating">Calificación</SelectItem>
-                  <SelectItem value="price">Precio</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="lg:col-span-4 space-y-3 max-h-[560px] overflow-y-auto pr-1">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-sm font-semibold text-sky-200">
+                Nodos en el mapa ({filteredNodes.length})
+              </h2>
+              <span className="text-[11px] text-slate-400">Haz clic para enfocar</span>
             </div>
 
-            <div className="space-y-3 max-h-[600px] overflow-y-auto">
-              {filteredLocations.map((location) => (
-                <Card
-                  key={location.id}
-                  className={`cursor-pointer transition-all hover:shadow-md ${
-                    selectedLocation === location.id ? "ring-2 ring-green-600 bg-green-50" : ""
+            {filteredNodes.map((node) => {
+              const isSelected = selectedNodeId === node.id
+              return (
+                <button
+                  key={node.id}
+                  onClick={() => setSelectedNodeId(node.id)}
+                  className={`w-full text-left p-4 rounded-2xl border transition-all ${
+                    isSelected
+                      ? "bg-sky-500/15 border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.18)]"
+                      : "bg-[#061021]/80 border-sky-400/15 hover:border-sky-400/40"
                   }`}
-                  onClick={() => setSelectedLocation(location.id)}
                 >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <Avatar className="w-12 h-12 flex-shrink-0">
-                        <AvatarImage src={location.avatar || "/placeholder.svg"} alt={location.name} />
-                        <AvatarFallback>
-                          {location.name
-                            .split(" ")
-                            .map((n: string) => n[0])
-                            .join("")}
-                        </AvatarFallback>
-                      </Avatar>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <h3 className="font-medium text-gray-800 truncate flex flex-wrap items-center gap-1.5">
-                              {location.name}
-                              {location.consent_status === "pending_consent" && (
-                                <Badge variant="outline" className="bg-yellow-50 border-yellow-200 text-yellow-700 text-[9px] py-0.5 px-1.5 font-normal tracking-wide shrink-0">
-                                  Esperando consentimiento
-                                </Badge>
-                              )}
-                            </h3>
-                            <p className="text-sm text-green-600">{location.specialty}</p>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            <div className="font-bold text-gray-800">{location.price}</div>
-                            <div className="flex items-center gap-1 text-sm">
-                              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                              {location.rating}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 text-sm text-gray-600 mb-2">
-                          <MapPin className="h-3 w-3" />
-                          <span className="truncate">{location.address}</span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <Badge
-                            variant="secondary"
-                            className={`text-xs ${
-                              location.type === "individual"
-                                ? "bg-blue-100 text-blue-700"
-                                : location.type === "group"
-                                  ? "bg-purple-100 text-purple-700"
-                                  : "bg-green-100 text-green-700"
-                            }`}
-                          >
-                            {location.type === "individual"
-                              ? "Individual"
-                              : location.type === "group"
-                                ? "Grupal"
-                                : "Centro"}
-                          </Badge>
-                          <span className="text-xs text-gray-500">0.8 km</span>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white text-sm">{node.name}</span>
+                    {node.availableForSos && (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        S.O.S.
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-sky-300 mt-0.5">{node.discipline}</p>
+                  <p className="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <span>{node.address}</span>
+                  </p>
+                </button>
+              )
+            })}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
